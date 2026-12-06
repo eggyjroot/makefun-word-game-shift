@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHIFT — One Letter Away</title>
+<style>
+:root{
+  --ink:#1d2440; --paper:#fff8ec; --card:#ffffff; --accent:#ff7a59; --accent2:#ffb347;
+  --good:#2fbf71; --bad:#ef476f; --gold:#ffc53d; --muted:#7a8199; --line:#e8dfd2;
+  --sky1:#ffe9c9; --sky2:#ffd9a0; --sky3:#ffb4a2;
+  --tile:#ffffff; --tile-edge:#e5d9c8; --tile-text:#232946;
+  --shadow:0 18px 40px rgba(60,40,20,.18);
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{
+  font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  color:var(--ink); overflow:hidden;
+  background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 45%,var(--sky3) 100%);
+  transition:background 1.2s ease;
+}
+body.theme-ember{--sky1:#2b1608;--sky2:#57230a;--sky3:#8a3b12;--ink:#ffe9d6;--card:#3a2010;--paper:#2e1a0c;--tile:#4a2a14;--tile-edge:#6e4020;--tile-text:#ffe9d6;--line:#5a3418;--muted:#d8a97e}
+body.theme-cosmos{--sky1:#0b1030;--sky2:#1b1f4b;--sky3:#3b2a6d;--ink:#eef0ff;--card:#1d2148;--paper:#14173a;--tile:#262b5c;--tile-edge:#3d448a;--tile-text:#eef0ff;--line:#343a75;--muted:#a7add6}
+#bg{position:fixed; inset:0; pointer-events:none; overflow:hidden}
+.orb{position:absolute; border-radius:50%; filter:blur(2px); opacity:.55; animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateY(0)}to{transform:translateY(-26px)}}
+#app{position:relative; max-width:1180px; margin:0 auto; height:100vh; display:flex; flex-direction:column; padding:18px 26px 14px}
+header{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.logo{font-weight:900; letter-spacing:.14em; font-size:26px}
+.logo b{color:var(--accent)}
+.logo small{display:block; font-size:11px; letter-spacing:.32em; font-weight:700; color:var(--muted)}
+.hud{display:flex; gap:8px; align-items:center}
+.pill{background:var(--card); border:2px solid var(--line); border-radius:999px; padding:7px 14px; font-weight:800; font-size:14px; box-shadow:0 4px 14px rgba(60,40,20,.10)}
+.pill .flame{color:var(--accent)}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:17px;cursor:pointer;font-weight:800;color:var(--ink)}
+main{flex:1; display:flex; flex-direction:column; min-height:0}
+/* ---------- HOME ---------- */
+#screen-home{display:flex; flex-direction:column; align-items:center; text-align:center; padding-top:6px}
+.poster-title{font-size:96px; font-weight:900; letter-spacing:.06em; line-height:.95; text-shadow:0 6px 0 rgba(0,0,0,.06)}
+.poster-title span{color:var(--accent)}
+.poster-sub{font-size:21px; font-weight:700; margin-top:6px}
+.poster-sub em{color:var(--accent); font-style:normal}
+.example{display:flex; align-items:center; gap:10px; margin:18px 0 4px}
+.example .arrow{font-size:26px; font-weight:900; color:var(--accent)}
+.minitiles{display:flex; gap:5px}
+.minitile{width:44px;height:52px;border-radius:10px;background:var(--tile);border:2px solid var(--tile-edge);border-bottom-width:5px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:var(--tile-text);box-shadow:0 6px 14px rgba(60,40,20,.14)}
+.minitile.changed{background:var(--accent);border-color:#e85d3d;color:#fff; transform:rotate(-3deg) scale(1.08)}
+.minitile.target{background:var(--good);border-color:#25a25e;color:#fff}
+.howto{margin-top:14px; background:var(--card); border:2px solid var(--line); border-radius:18px; padding:14px 20px; max-width:860px; box-shadow:var(--shadow); text-align:left}
+.howto h3{font-size:14px; letter-spacing:.22em; color:var(--accent); margin-bottom:8px}
+.howto .rules{display:flex; gap:18px; flex-wrap:wrap}
+.howto .rule{flex:1; min-width:220px; font-size:14.5px; line-height:1.45}
+.howto .rule b{display:block; font-size:15px; margin-bottom:2px}
+.howto .rule .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;align-items:center;justify-content:center;font-size:13px;margin-right:6px}
+.modes{display:flex; gap:14px; margin-top:18px; flex-wrap:wrap; justify-content:center}
+.modecard{width:250px; background:var(--card); border:2px solid var(--line); border-radius:20px; padding:16px; text-align:left; cursor:pointer; box-shadow:var(--shadow); transition:transform .15s ease, border-color .15s}
+.modecard:hover{transform:translateY(-4px); border-color:var(--accent)}
+.modecard h4{font-size:19px; margin-bottom:4px}
+.modecard p{font-size:13.5px; color:var(--muted); line-height:1.4}
+.modecard .meta{margin-top:10px; font-weight:800; font-size:13px; color:var(--accent)}
+.themes{display:flex; gap:12px; margin-top:14px}
+.themechip{border:2px solid var(--line); background:var(--card); border-radius:14px; padding:10px 16px; font-weight:800; cursor:pointer; font-size:14px}
+.themechip.active{border-color:var(--accent); color:var(--accent)}
+.medalshelf{margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
+.medal{font-size:12px; font-weight:800; padding:6px 10px; border-radius:999px; border:2px solid var(--line); background:var(--card); color:var(--muted)}
+.medal.earned{color:#8a5a00; border-color:var(--gold); background:linear-gradient(180deg,#fff3cf,#ffe59a)}
+/* ---------- PLAY ---------- */
+#screen-play{display:none; flex-direction:column; align-items:center}
+.targetbar{margin-top:4px; text-align:center}
+.targetbar .lbl{font-size:12px; letter-spacing:.3em; font-weight:800; color:var(--muted)}
+.targetword{display:flex; gap:6px; justify-content:center; margin-top:6px}
+.ttile{width:56px;height:64px;border-radius:12px;background:var(--card);border:2px dashed var(--good);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:var(--good)}
+.ttile.match{background:var(--good); color:#fff; border-style:solid}
+.stats{display:flex; gap:10px; margin-top:12px}
+.stat{background:var(--card); border:2px solid var(--line); border-radius:14px; padding:8px 16px; text-align:center; min-width:104px}
+.stat .v{font-size:22px; font-weight:900}
+.stat .k{font-size:10.5px; letter-spacing:.2em; color:var(--muted); font-weight:800}
+.chainwrap{margin-top:14px; width:100%; max-width:900px}
+.chainlbl{font-size:11px; letter-spacing:.26em; font-weight:800; color:var(--muted); text-align:center}
+#chain{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:8px; min-height:44px}
+.chainword{display:flex; gap:3px; align-items:center; animation:pop .35s ease}
+.chainword .ct{width:30px;height:36px;border-radius:7px;background:var(--card);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px}
+.chainword .ct.diff{background:var(--accent2); border-color:#e89b3c; color:#5b3400}
+.chainlink{align-self:center; color:var(--accent); font-weight:900}
+@keyframes pop{from{transform:scale(.6); opacity:0}to{transform:scale(1); opacity:1}}
+.currentwrap{margin-top:10px; text-align:center}
+#current{display:flex; gap:8px; justify-content:center}
+.bigtile{width:78px;height:92px;border-radius:16px;background:var(--tile);border:3px solid var(--tile-edge);border-bottom-width:8px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:var(--tile-text);cursor:pointer;box-shadow:0 10px 22px rgba(60,40,20,.16);transition:transform .12s ease, border-color .12s}
+.bigtile:hover{transform:translateY(-3px)}
+.bigtile.sel{border-color:var(--accent); transform:translateY(-6px) scale(1.05); box-shadow:0 16px 28px rgba(255,122,89,.35)}
+.bigtile.goodpos{border-color:var(--good)}
+.bigtile.flip{animation:flip .45s ease}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(88deg) scale(1.06)}100%{transform:rotateX(0)}}
+.shake{animation:shake .4s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+#feedback{min-height:30px; margin-top:10px; font-size:17px; font-weight:800; text-align:center}
+#feedback.good{color:var(--good)} #feedback.bad{color:var(--bad)} #feedback.info{color:var(--muted)}
+.keyboard{margin-top:8px; display:flex; flex-direction:column; gap:6px; align-items:center}
+.krow{display:flex; gap:6px}
+.key{width:52px;height:56px;border-radius:11px;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;font-size:20px;font-weight:900;cursor:pointer;color:var(--ink);transition:transform .08s, background .12s}
+.key:hover{transform:translateY(-2px); border-color:var(--accent)}
+.key.rare{background:linear-gradient(180deg,#fff3cf,#ffe59a); border-color:var(--gold)}
+.key.wide{width:110px; font-size:15px}
+.actions{display:flex; gap:10px; margin-top:12px}
+.btn{border:none; border-radius:14px; padding:13px 24px; font-size:16px; font-weight:900; cursor:pointer; box-shadow:0 8px 20px rgba(60,40,20,.18); transition:transform .12s}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent)); color:#fff}
+.btn.ghost{background:var(--card); color:var(--ink); border:2px solid var(--line)}
+.btn:disabled{opacity:.45; cursor:default; transform:none}
+.hintbox{margin-top:8px; font-size:14px; font-weight:700; color:var(--muted)}
+.hintbox b{color:var(--accent)}
+/* ---------- WIN ---------- */
+#screen-win{display:none; flex-direction:column; align-items:center; text-align:center; padding-top:10px}
+.win-title{font-size:64px; font-weight:900}
+.stars{font-size:64px; letter-spacing:10px; margin:6px 0}
+.stars .on{color:var(--gold); text-shadow:0 4px 0 rgba(0,0,0,.08)}
+.stars .off{color:var(--line)}
+.scorecard{background:var(--card); border:2px solid var(--line); border-radius:20px; padding:18px 26px; box-shadow:var(--shadow); min-width:420px}
+.scorecard .row{display:flex; justify-content:space-between; font-size:16px; padding:5px 0; border-bottom:1px dashed var(--line)}
+.scorecard .row:last-child{border:none; font-weight:900; font-size:20px}
+.chainrecap{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px; max-width:900px}
+.newmedals{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center}
+/* ---------- LEVELS ---------- */
+#screen-levels{display:none; flex-direction:column; align-items:center; overflow-y:auto; padding-bottom:10px}
+.levelgrid{display:grid; grid-template-columns:repeat(6,148px); gap:8px; margin-top:8px}
+.lvl{background:var(--card); border:2px solid var(--line); border-radius:14px; padding:8px 6px; cursor:pointer; text-align:center; box-shadow:0 6px 16px rgba(60,40,20,.10); transition:transform .12s}
+.lvl:hover{transform:translateY(-3px); border-color:var(--accent)}
+.lvl .num{font-size:10.5px; font-weight:800; letter-spacing:.16em; color:var(--muted)}
+.lvl .pair{font-weight:900; font-size:14.5px; margin:3px 0}
+.lvl .stars2{color:var(--gold); font-size:14px; letter-spacing:2px}
+.lvl.locked{opacity:.45; cursor:default}
+.themehead{margin-top:12px; font-size:18px; font-weight:900; letter-spacing:.14em}
+#toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(80px); background:var(--ink); color:var(--paper); padding:12px 22px; border-radius:14px; font-weight:800; opacity:0; transition:all .3s ease; z-index:50}
+#toast.show{transform:translateX(-50%) translateY(0); opacity:1}
+.particle{position:fixed; border-radius:50%; pointer-events:none; z-index:40}
+.coach{position:fixed; z-index:60; background:var(--ink); color:var(--paper); border-radius:14px; padding:12px 16px; font-weight:700; font-size:15px; max-width:300px; box-shadow:var(--shadow)}
+.coach button{margin-top:8px; background:var(--accent); color:#fff; border:none; border-radius:9px; padding:7px 14px; font-weight:900; cursor:pointer}
+footer{text-align:center; font-size:12px; color:var(--muted); font-weight:700; padding-top:8px}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <header>
+    <div class="logo">SH<b>I</b>FT<small>ONE LETTER AWAY</small></div>
+    <div class="hud">
+      <div class="pill" id="hud-streak"><span class="flame">🔥</span> <span id="streak-val">0</span> streak</div>
+      <div class="pill" id="hud-score">★ <span id="score-val">0</span></div>
+      <button class="iconbtn" id="btn-home" title="Home">⌂</button>
+      <button class="iconbtn" id="btn-sound" title="Sound on/off">♪</button>
+    </div>
+  </header>
+  <main>
+    <section id="screen-home"></section>
+    <section id="screen-play"></section>
+    <section id="screen-win"></section>
+    <section id="screen-levels"></section>
+  </main>
+  <footer>SHIFT · change one letter · every step a real word · reach the target in par</footer>
+</div>
+<div id="toast"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
