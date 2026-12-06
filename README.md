@@ -6,14 +6,19 @@
 
 **Reach the target word — one letter at a time.** SHIFT is a word-ladder game with a twist:
 every step changes exactly ONE letter, and every step must be a real word.
-`SNOW → SHOW → SHOP → SHIP → CHIP` in par 4. Beat par for ★★★, chain streaks,
-spend rare letters (J Q X Z…) for bonus points, and climb 36 ladders across three worlds.
+`SNOW → SHOW → SHOP → SHIP → CHIP` in par 4. Beat par for ★★★, build SURGE by chaining
+progress steps (+25 each), spend rare letters (J Q X Z…) for bonus points, follow the
+green live-letter glow that marks swaps keeping your chain alive, and climb 36 ladders
+across three worlds. Every move is graded against the true BFS shortest path —
+progress, sideways, or drift — so par is always honest and hints are always optimal.
 
 ## How to play
 
 1. **Change ONE letter** — click a tile (or use ←/→), then type a letter or tap the on-screen keyboard.
    The new word must be in the dictionary; repeats are not allowed.
-2. **Beat par** — steps toward the target score +100, sideways +25, drifting −10, rare letters +40.
+2. **Beat par, build SURGE** — steps toward the target score +100 and stack SURGE (+25 per
+   chained progress step), sideways +25 (surge resets), drifting −10, rare letters +40.
+   Live letters glow green on the keyboard; a dead swap names the live letters instead.
    Finish in par steps for three stars, plus a time bonus.
 3. **Stuck?** Press H (or the Hint button, −150) for the next step on a shortest path. Backspace undoes.
 
@@ -23,7 +28,7 @@ spend rare letters (J Q X Z…) for bonus points, and climb 36 ladders across th
 - **Daily Shift** — one seeded ladder per day, same for everyone.
 - **Endless Drift** — chain after chain, score keeps climbing.
 
-Progress, streaks and 8 medals (First Shift, Par Perfect, Speed Shifter, Chain Master, …) persist locally.
+Progress, streaks and 9 medals (First Shift, Par Perfect, Speed Shifter, Surge ×3, Chain Master, …) persist locally.
 Sound is synthesized with WebAudio — no audio files. The whole game is static files under `game/`,
 runs offline in desktop Chrome with no install and no network.
 

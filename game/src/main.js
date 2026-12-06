@@ -1,5 +1,5 @@
 // SHIFT main: game state, input (click + keyboard), timer, save, screen flow.
-import { THEMES, validateMove, shortestPath, scoreMove, starsFor, dailyLevel, endlessLevel, mulberry32, MEDALS, RARE, letterDiff } from './engine.js';
+import { THEMES, validateMove, shortestPath, scoreMove, starsFor, dailyLevel, endlessLevel, mulberry32, MEDALS, RARE, letterDiff, liveLetters } from './engine.js';
 import { renderHome, renderLevels, renderPlay, renderWin, showScreen, toast, burst, els } from './render.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { applyShot } from './shots.js';
@@ -10,8 +10,8 @@ const todayKey = (() => { const d = new Date(); return d.getFullYear() * 10000 +
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-    return { stars: {}, medals: [], streak: 0, bestStreak: 0, totalScore: 0, wins: 0, parWins: 0, fastWins: 0, rareMoves: 0, dailyWins: 0, dailyDone: 0, dailyStreak: 0, bestEndless: 0, seenCoach: false, muted: false, todayKey, ...s };
-  } catch { return { stars: {}, medals: [], streak: 0, bestStreak: 0, totalScore: 0, wins: 0, parWins: 0, fastWins: 0, rareMoves: 0, dailyWins: 0, dailyDone: 0, dailyStreak: 0, bestEndless: 0, seenCoach: false, muted: false, todayKey }; }
+    return { stars: {}, medals: [], streak: 0, bestStreak: 0, totalScore: 0, wins: 0, parWins: 0, fastWins: 0, rareMoves: 0, bestCombo: 0, dailyWins: 0, dailyDone: 0, dailyStreak: 0, bestEndless: 0, seenCoach: false, muted: false, todayKey, ...s };
+  } catch { return { stars: {}, medals: [], streak: 0, bestStreak: 0, totalScore: 0, wins: 0, parWins: 0, fastWins: 0, rareMoves: 0, bestCombo: 0, dailyWins: 0, dailyDone: 0, dailyStreak: 0, bestEndless: 0, seenCoach: false, muted: false, todayKey }; }
 }
 const save = loadSave();
 save.todayKey = todayKey;
@@ -47,7 +47,7 @@ function startGame(lvl, opts) {
     start: lvl.start, target: lvl.target, par: lvl.par, current: lvl.start,
     chain: [lvl.start], sel: 0, steps: 0, score: 0, movePoints: 0, hintCost: 0,
     dist: dist ? dist.length - 1 : lvl.par, feedback: '', feedbackKind: 'info', hintText: '',
-    combo: 0, startedAt: Date.now(), elapsed: 0, mode: opts.mode, ti: opts.ti ?? 0, li: opts.li ?? 0,
+    combo: 0, bestCombo: 0, startedAt: Date.now(), elapsed: 0, mode: opts.mode, ti: opts.ti ?? 0, li: opts.li ?? 0,
     title: opts.title, endlessScore: opts.endlessScore || 0,
   };
   setTheme(G.ti);
@@ -84,9 +84,14 @@ function pressKey(k) {
   if (!v.ok) {
     sfx('bad');
     G.combo = 0;
-    G.feedback = v.why === 'notword' ? `“${next.toUpperCase()}” isn’t in the dictionary. Try another letter.`
-      : v.why === 'repeat' ? 'You already used that word in this chain.'
-      : 'Change exactly one letter.';
+    if (v.why === 'notword') {
+      const live = liveLetters(G.current, pos, used, G.target).slice(0, 4).map(c => c.toUpperCase()).join(' · ');
+      G.feedback = live
+        ? `“${next.toUpperCase()}” isn’t a word. Live letters here: ${live}.`
+        : `“${next.toUpperCase()}” isn’t a word — no live letter on this tile. Pick another tile.`;
+    } else {
+      G.feedback = v.why === 'repeat' ? 'You already used that word in this chain.' : 'Change exactly one letter.';
+    }
     G.feedbackKind = 'bad';
     draw();
     document.getElementById('current').classList.add('shake');
@@ -95,13 +100,15 @@ function pressKey(k) {
   const before = G.dist;
   const path = shortestPath(next, G.target, used);
   const after = path ? path.length - 1 : 99;
-  const pts = scoreMove(before, after, next, pos);
+  const surge = G.combo;
+  const pts = scoreMove(before, after, next, pos, surge);
   G.movePoints += pts; G.score += pts;
   if (RARE.has(k)) { save.rareMoves++; sfx('rare'); } else sfx('good', G.combo);
   G.combo = after < before ? G.combo + 1 : 0;
+  G.bestCombo = Math.max(G.bestCombo, G.combo);
   G.current = next; G.chain.push(next); G.steps++; G.dist = after; G.hintText = '';
-  G.feedback = after < before ? `Nice — ${next.toUpperCase()} (+${pts}). ${after} to go!`
-    : after === before ? `${next.toUpperCase()} (+${pts}) — sideways step.` : `${next.toUpperCase()} (${pts}) — that drifts away.`;
+  G.feedback = after < before ? `Nice — ${next.toUpperCase()} (+${pts}${surge ? ` · SURGE ×${surge + 1}` : ''}${RARE.has(k) ? ` · rare ${k.toUpperCase()} +40` : ''}). ${after} to go!`
+    : after === before ? `${next.toUpperCase()} (+${pts}) — sideways step, surge reset.` : `${next.toUpperCase()} (${pts}) — that drifts away.`;
   G.feedbackKind = after <= before ? 'good' : 'info';
   draw(pos);
   if (next === G.target) win();
@@ -153,13 +160,14 @@ function win() {
     save.bestEndless = Math.max(save.bestEndless, G.endlessScore);
     nextLabel = 'Next Chain →';
   }
-  const stats = { wins: save.wins, parWins: save.parWins, fastWins: save.fastWins, bestStreak: save.bestStreak, dailyWins: save.dailyWins, rareMoves: save.rareMoves, totalStars: Object.values(save.stars).reduce((a, b) => a + b, 0) };
+  save.bestCombo = Math.max(save.bestCombo || 0, G.bestCombo);
+  const stats = { wins: save.wins, parWins: save.parWins, fastWins: save.fastWins, bestStreak: save.bestStreak, dailyWins: save.dailyWins, rareMoves: save.rareMoves, bestCombo: save.bestCombo, totalStars: Object.values(save.stars).reduce((a, b) => a + b, 0) };
   const newMedals = [];
   for (const m of MEDALS) if (!save.medals.includes(m.id) && m.test(stats)) { save.medals.push(m.id); newMedals.push(m.name); }
   persist(); syncHud();
   sfx('win');
   showScreen('win');
-  renderWin({ ...G, stars, starBonus, timeBonus, total, newMedals, nextLabel }, {
+  renderWin({ ...G, stars, starBonus, timeBonus, total, bestScore: save.totalScore, newMedals, nextLabel }, {
     home: goHome,
     next: () => {
       if (G.mode === 'campaign') {

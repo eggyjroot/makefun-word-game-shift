@@ -54,14 +54,31 @@ export function distanceTo(start, target) {
 }
 
 // Score one accepted move: progress toward target pays most, rare letters bonus.
-export function scoreMove(beforeDist, afterDist, newWord, changedPos) {
+// SURGE: consecutive progress moves stack +25 each (capped), so a clean run pays
+// 100, 125, 150, 175, 200... — the signature risk/reward of a par chase.
+export function scoreMove(beforeDist, afterDist, newWord, changedPos, surge = 0) {
   let pts = 0;
-  if (afterDist < beforeDist) pts += 100;
+  if (afterDist < beforeDist) pts += 100 + Math.min(surge, 4) * 25;
   else if (afterDist === beforeDist) pts += 25;
   else pts -= 10;
   const ch = newWord[changedPos];
   if (RARE.has(ch)) pts += 40;
   return pts;
+}
+
+// Letters that keep the chain alive at this tile: swapping one in makes a real,
+// unused word. Sorted by distance to target so the best next step reads first.
+export function liveLetters(current, pos, used, target) {
+  const out = [];
+  for (let c = 97; c <= 122; c++) {
+    const ch = String.fromCharCode(c);
+    if (ch === current[pos]) continue;
+    const next = current.slice(0, pos) + ch + current.slice(pos + 1);
+    if (!validateMove(current, next, used).ok) continue;
+    out.push({ ch, dist: distanceTo(next, target) });
+  }
+  out.sort((a, b) => a.dist - b.dist || (a.ch < b.ch ? -1 : 1));
+  return out.map(o => o.ch);
 }
 
 export function starsFor(steps, par) {
@@ -100,5 +117,6 @@ export const MEDALS = [
   { id: 'streak5', name: 'On Fire ×5', test: s => s.bestStreak >= 5 },
   { id: 'daily', name: 'Daily Devotee', test: s => s.dailyWins >= 1 },
   { id: 'rare', name: 'Rare Letter', test: s => s.rareMoves >= 5 },
+  { id: 'surge', name: 'Surge ×3', test: s => s.bestCombo >= 3 },
   { id: 'atlas', name: 'Atlas Complete', test: s => s.totalStars >= 54 },
 ];
